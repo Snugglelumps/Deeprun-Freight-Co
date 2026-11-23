@@ -4,7 +4,7 @@
     ".write": false,
     "bracket": {
       ".read": true,
-      ".write": "auth != null && auth.uid === 'PASTE_MANAGER_UID_HERE'"
+      ".write": "auth != null && auth.uid === '2Ybbw1JDHSVFPKlYUo9slgi0iZ33'"
     }
   }
 }

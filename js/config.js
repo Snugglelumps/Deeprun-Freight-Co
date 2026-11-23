@@ -9,12 +9,12 @@
  */
 window.DFC_CONFIG = {
   firebase: {
-    apiKey: '',
-    authDomain: '',
-    databaseURL: '',
-    projectId: '',
-    appId: '',
+    apiKey: 'AIzaSyDy6knkLbE1v_vcHnBghK2o4LAbtWYkSU0',
+    authDomain: 'deeprun-freight-co.firebaseapp.com',
+    databaseURL: 'https://deeprun-freight-co-default-rtdb.firebaseio.com',
+    projectId: 'deeprun-freight-co',
+    appId: '1:908583234646:web:af94af70acb8ca0b4d5ff7',
   },
   // The one shared management account. Editors only type its password.
-  managerEmail: 'dispatch@deeprunfreight.example',
+  managerEmail: 'ledgerman@deeprunfreight.co',
 };
