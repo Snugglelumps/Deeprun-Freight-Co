@@ -1,0 +1,10 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "bracket": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'PASTE_MANAGER_UID_HERE'"
+    }
+  }
+}

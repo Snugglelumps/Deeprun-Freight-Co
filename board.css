@@ -1,0 +1,59 @@
+/* Loaded after styles.css: the same palette and parts, turned down. */
+body { background: none; }
+.water { background: linear-gradient(#0f3540, #0a222b 420px, #08191f); }
+.water::before, .water::after { display: none; }
+
+.top { background: #081b22; border-bottom: 1px solid #1d3d48; padding-block: 12px; }
+.brand img { width: 52px; height: 52px; filter: none; }
+.brand-name { font-size: 20px; }
+.btn { border-radius: 4px; background: #12303b; }
+.btn.brass { background: linear-gradient(#e8bd68, #d09a41); border-color: #8a5a22; box-shadow: none; }
+.lamp.live i { box-shadow: none; animation: none; }
+.lamp i { box-shadow: none; }
+
+/* Title: solid brass in the condensed face; the stencil stays on the guild name. */
+.hero { padding-block: 26px 14px; }
+.hero h1 { font: 700 clamp(32px, 4.200vw, 54px)/1.05 var(--cond); background: none; color: var(--brass-hi); filter: none; }
+.hero > p { font-size: 17px; margin-top: 4px; }
+/* Stats: one quiet line instead of tiles. */
+.waybill { border: 0; background: none; border-radius: 0; margin-top: 14px; gap: 4px 24px; overflow: visible; }
+.waybill div { display: flex; align-items: baseline; gap: 7px; padding: 0; border: 0; flex: none; }
+.waybill dt { font-size: 17px; }
+.waybill dd { font-size: 19px; }
+
+.rail { height: 50px; border-bottom-width: 2px; }
+.rail::after { height: 5px; opacity: .8; }
+.tram { filter: none; animation-duration: 48s; }
+
+.notice { background: #2a2415; border-color: #5f4a22; border-radius: 4px; }
+.champion { background: #33240f; border: 1px solid var(--brass); border-left-width: 6px; border-radius: 4px; box-shadow: none; padding: 16px 22px; }
+.ch-n { font: 700 clamp(30px, 4vw, 46px)/1.1 var(--cond); }
+.stamp { font-size: 24px; border-width: 3px; border-radius: 3px; color: #7fcf9c; opacity: .85; }
+
+.yard { background: #0a2029; border-color: #1d3d48; border-radius: 4px; box-shadow: none; }
+.sec b, .rnd.term { font: 700 24px var(--cond); }
+.rnd.term { text-align: left; }
+.sec span:empty { display: none; }
+.shield.whole { filter: none; }
+.shield { --f: #125d73; --s: #67cfe3; }
+.shield.broken { --f: #2c2626; --s: #a47d73; }
+
+.card { background: #17343f; border-color: #315562; border-radius: 4px; box-shadow: 0 2px 5px #0005; }
+.card.side-L { background: #2a2526; border-color: #574340; }
+.card.side-G { background: #3a2a11; border: 1px solid var(--brass); box-shadow: 0 2px 8px #0006; }
+.card.live { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
+.card.flash { animation: soft 1.6s ease-out; }
+@keyframes soft { 0% { background-color: #8a6a2f; } }
+.slot { border-radius: 3px; }
+.slot.won .seed { background: #b98736; }
+.slot.lost .nm { text-decoration: none; color: #879da2; }
+.track .ties { stroke-width: 7; opacity: .75; }
+.track.on .line { stroke: #c79443; }
+
+.manifest li { background: none; border: 0; border-bottom: 1px solid #1d3d48; border-radius: 0; padding: 7px 4px; }
+.manifest ul { column-gap: 28px; row-gap: 0; }
+.manifest h2, .empty h2, dialog h2, .drawer h2 { font: 700 26px var(--cond); }
+.empty { border: 1px solid #1d3d48; border-radius: 4px; text-align: left; padding: 40px 28px; }
+.pick.sel .pick-btn { background: #4a3413; }
+footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 20px; border-top: 1px solid #1d3d48; }
+.watermark { font: 600 16px var(--cond); color: #c9a565; }

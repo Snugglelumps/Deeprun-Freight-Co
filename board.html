@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deeprun Freight Co. | Live Bracket</title>
+  <meta name="description" content="Live tournament bracket for the Deeprun Freight Co. guild.">
+  <meta name="theme-color" content="#06141a">
+  <link rel="icon" href="assets/emblem.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Saira+Stencil+One&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="board.css">
+</head>
+<body>
+  <svg width="0" height="0" class="defs" aria-hidden="true">
+    <symbol id="i-shield" viewBox="0 0 24 24">
+      <path class="sh-fill" d="M12 1.5 21 4.8v6.7c0 5.3-3.6 9.1-9 11-5.4-1.9-9-5.7-9-11V4.8z"/>
+      <path class="sh-mark" d="M12 6v12M7 10.5h10"/>
+    </symbol>
+    <symbol id="i-broken" viewBox="0 0 24 24">
+      <path class="sh-fill" d="M12 1.5 21 4.8v6.7c0 5.3-3.6 9.1-9 11-5.4-1.9-9-5.7-9-11V4.8z"/>
+      <path class="sh-mark" d="m13.5 2-4 7 5 3-4.5 4.500 2 5.500"/>
+    </symbol>
+  </svg>
+
+  <div class="water" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="brand">
+      <img src="assets/emblem.svg" alt="" width="64" height="64">
+      <div>
+        <p class="brand-name">Deeprun Freight Co.</p>
+        <p class="brand-sub">Ironforge &harr; Stormwind</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="lamp" id="lamp" role="status"><i></i><b>Connecting</b></span>
+      <button class="btn ghost" id="btn-auth">Officer login</button>
+      <button class="btn brass" id="btn-manage" hidden>Manage bracket</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1 id="title">&nbsp;</h1>
+    <p id="tagline"></p>
+    <dl class="waybill" id="waybill"></dl>
+  </section>
+
+  <div class="rail" aria-hidden="true">
+    <svg class="tram" viewBox="0 0 220 46" width="220" height="46">
+      <g id="car"><rect x="4" y="6" width="98" height="28" rx="6" fill="#8a5a22"/><rect x="4" y="6" width="98" height="5" rx="2" fill="#e2ae50"/><rect x="14" y="14" width="16" height="11" rx="2" fill="#ffe9a8"/><rect x="36" y="14" width="16" height="11" rx="2" fill="#ffe9a8"/><rect x="58" y="14" width="16" height="11" rx="2" fill="#ffe9a8"/><rect x="80" y="14" width="14" height="11" rx="2" fill="#ffe9a8"/><circle cx="24" cy="37" r="6" fill="#2b3d44" stroke="#e2ae50" stroke-width="2"/><circle cx="82" cy="37" r="6" fill="#2b3d44" stroke="#e2ae50" stroke-width="2"/></g>
+      <path d="M102 30h14" stroke="#e2ae50" stroke-width="3"/>
+      <g transform="translate(112)"><path d="M4 12a6 6 0 0 1 6-6h62c18 0 30 12 32 28H4z" fill="#6f3b2a"/><path d="M10 6h62c8 0 15 2 20 6H4a6 6 0 0 1 6-6" fill="#e2ae50"/><rect x="14" y="15" width="16" height="10" rx="2" fill="#ffe9a8"/><rect x="36" y="15" width="16" height="10" rx="2" fill="#ffe9a8"/><path d="M62 15h18c6 2 9 6 11 10H62z" fill="#ffe9a8"/><circle cx="101" cy="30" r="3.500" fill="#fff6d0"/><circle cx="24" cy="37" r="6" fill="#2b3d44" stroke="#e2ae50" stroke-width="2"/><circle cx="82" cy="37" r="6" fill="#2b3d44" stroke="#e2ae50" stroke-width="2"/></g>
+    </svg>
+  </div>
+
+  <main>
+    <div class="notice" id="notice" hidden></div>
+    <section class="champion" id="champion" hidden></section>
+
+    <section aria-label="Bracket">
+      <div class="toolbar">
+        <ul class="legend" id="legend"></ul>
+        <div class="zoom" role="group" aria-label="Zoom">
+          <button class="btn icon" data-zoom="out" aria-label="Zoom out">&minus;</button>
+          <button class="btn icon wide" data-zoom="fit">Fit</button>
+          <button class="btn icon" data-zoom="in" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+      <div class="yard" id="yard" tabindex="0" aria-label="Scrollable bracket"><div class="canvas-size"><div class="canvas" id="canvas"></div></div></div>
+      <div class="empty" id="empty" hidden></div>
+    </section>
+
+    <section class="manifest" id="manifest-wrap" hidden>
+      <h2>Crew</h2>
+      <ul id="manifest"></ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>Deeprun Freight Co. is a player-run guild. Not affiliated with Blizzard Entertainment.</p>
+    <p class="watermark">Built by Claude</p>
+  </footer>
+
+  <dialog id="dlg-login" aria-labelledby="login-h">
+    <form id="form-login">
+      <h2 id="login-h">Officer login</h2>
+      <p id="login-note">Officers only. Enter the password.</p>
+      <input type="text" name="username" autocomplete="username" value="dispatch" class="vh" tabindex="-1" aria-hidden="true" readonly>
+      <label>Password<input type="password" name="password" id="login-pw" autocomplete="current-password"></label>
+      <p class="err" id="login-err" role="alert"></p>
+      <div class="row end"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn brass">Log in</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-match" aria-labelledby="match-h"><div id="match-body"></div></dialog>
+
+  <aside class="drawer" id="drawer" aria-label="Manage bracket" hidden>
+    <div class="drawer-head"><h2>Manage bracket</h2><button class="btn icon" id="drawer-close" aria-label="Close">&times;</button></div>
+    <p class="hint">Every change here goes live as soon as you make it.</p>
+    <div id="drawer-body"></div>
+  </aside>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <script>
+    window.DFC_THEME = {
+      main: 'Winners bracket', mainSub: '', branch: 'Losers bracket', branchSub: '', final: 'Terminus',
+      alive: 'Still in', stamp: 'Delivered', login: 'Officer login', loginNote: 'Officers only. Enter the password.',
+      emptyHead: 'No bracket yet', emptyEdit: 'Add at least two players.', emptyView: 'Check back once sign-ups are done.',
+      through: 'goes straight to the grand final.', finalist: 'winners bracket finalist', corner: 5,
+    };
+  </script>
+  <script src="js/config.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

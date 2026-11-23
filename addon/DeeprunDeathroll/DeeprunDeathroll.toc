@@ -1,0 +1,9 @@
+## Interface: 120105, 120107, 120100, 120007, 16001
+## Title: Deeprun Deathroll
+## Notes: Referees deathroll brackets from the Deeprun Freight Co. site. Type /dfc.
+## Version: 1.0.0
+## SavedVariables: DeeprunDeathrollDB
+
+Bracket.lua
+Referee.lua
+UI.lua
