@@ -4,7 +4,7 @@
     ".write": false,
     "bracket": {
       ".read": true,
-      ".write": "auth != null && auth.uid === '2Ybbw1JDHSVFPKlYUo9slgi0iZ33'"
+      ".write": "auth != null && auth.uid === 'NMdRESRTuUURLfgwC4R025P4sri1'"
     }
   }
 }

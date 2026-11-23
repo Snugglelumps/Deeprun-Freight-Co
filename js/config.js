@@ -16,5 +16,5 @@ window.DFC_CONFIG = {
     appId: '1:908583234646:web:af94af70acb8ca0b4d5ff7',
   },
   // The one shared management account. Editors only type its password.
-  managerEmail: 'ledgerman@deeprunfreight.co',
+  managerEmail: 'dispatch@deeprunfreight.example',
 };
