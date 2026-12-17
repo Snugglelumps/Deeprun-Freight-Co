@@ -13,28 +13,29 @@
   const cfg = window.DFC_CONFIG;
   const $ = (id) => document.getElementById(id);
 
-  // Voting order. A role without img shows its initial.
+  // Voting order. Pictures are the film's actors (the eagle stands in for Gwaihir).
+  // A role without img shows its initial.
   const ROLES = [
-    { id: 'gandalf', name: 'Gandalf' },
-    { id: 'frodo', name: 'Frodo' },
-    { id: 'sam', name: 'Sam' },
-    { id: 'merry', name: 'Merry' },
-    { id: 'pippin', name: 'Pippin' },
-    { id: 'aragorn', name: 'Aragorn' },
-    { id: 'legolas', name: 'Legolas' },
-    { id: 'gimli', name: 'Gimli' },
-    { id: 'boromir', name: 'Boromir' },
-    { id: 'elrond', name: 'Elrond' },
-    { id: 'galadriel', name: 'Galadriel' },
-    { id: 'celeborn', name: 'Celeborn' },
+    { id: 'gandalf', name: 'Gandalf', img: 'assets/lotr/gandalf.jpg' },
+    { id: 'frodo', name: 'Frodo', img: 'assets/lotr/frodo.jpg' },
+    { id: 'sam', name: 'Sam', img: 'assets/lotr/sam.jpg' },
+    { id: 'merry', name: 'Merry', img: 'assets/lotr/merry.jpg' },
+    { id: 'pippin', name: 'Pippin', img: 'assets/lotr/pippin.jpg' },
+    { id: 'aragorn', name: 'Aragorn', img: 'assets/lotr/aragorn.jpg' },
+    { id: 'legolas', name: 'Legolas', img: 'assets/lotr/legolas.jpg' },
+    { id: 'gimli', name: 'Gimli', img: 'assets/lotr/gimli.jpg' },
+    { id: 'boromir', name: 'Boromir', img: 'assets/lotr/boromir.jpg' },
+    { id: 'elrond', name: 'Elrond', img: 'assets/lotr/elrond.jpg' },
+    { id: 'galadriel', name: 'Galadriel', img: 'assets/lotr/galadriel.jpg' },
+    { id: 'celeborn', name: 'Celeborn', img: 'assets/lotr/celeborn.jpg' },
     { id: 'arwen', name: 'Arwen', img: 'assets/lotr/arwen.jpg' },
-    { id: 'gollum', name: 'Gollum', img: 'assets/lotr/gollum.jpg' },
-    { id: 'bilbo', name: 'Bilbo' },
-    { id: 'saruman', name: 'Saruman', img: 'assets/lotr/saruman.png' },
+    { id: 'gollum', name: 'Gollum', img: 'assets/lotr/gollum.png' },
+    { id: 'bilbo', name: 'Bilbo', img: 'assets/lotr/bilbo.jpg' },
+    { id: 'saruman', name: 'Saruman', img: 'assets/lotr/saruman.jpg' },
     { id: 'peter-jackson', name: 'Peter Jackson', img: 'assets/lotr/peter-jackson.jpg' },
-    { id: 'farmer-maggot', name: 'Farmer Maggot' },
+    { id: 'farmer-maggot', name: 'Farmer Maggot', img: 'assets/lotr/farmer-maggot.jpg' },
     { id: 'balrog', name: 'Balrog' },
-    { id: 'gwaihir', name: 'Gwaihir' },
+    { id: 'gwaihir', name: 'Gwaihir', img: 'assets/lotr/gwaihir.jpg' },
   ];
   const MAX_NAME = 40; // also in database.rules.json
 
@@ -108,6 +109,15 @@
     }
     save(D.update(D.ref(db), changes));
   }
+  /** Removes a name and every vote for it on this role. Those voters can vote again. */
+  function remove(role, name) {
+    if (!confirm(`Delete "${name}" and its votes?`)) return;
+    const changes = {};
+    for (const [voter, n] of Object.entries(ballots(role))) {
+      if (n === name) changes[`vote/ballots/${role.id}/${voter}`] = null;
+    }
+    save(D.update(D.ref(db), changes));
+  }
 
   /* ---------- drawing ---------- */
   function render() {
@@ -142,7 +152,8 @@
         el('span', { class: 'ct' }, String(votes))),
       officer && t.length > 1 && el('select', { 'aria-label': `Fuse ${name} into`, onchange: (e) => fuse(role, name, e.target.value) },
         el('option', { value: '' }, 'Fuse into...'),
-        t.filter(([n]) => n !== name).map(([n]) => el('option', { value: n }, n)))));
+        t.filter(([n]) => n !== name).map(([n]) => el('option', { value: n }, n))),
+      officer && el('button', { class: 'btn icon danger', 'aria-label': `Delete ${name}`, onclick: () => remove(role, name) }, '\u00d7')));
 
     return el('div', { class: 'role' },
       portrait(role, 'art'),
@@ -222,6 +233,7 @@
     $('notice').textContent = text || '';
   }
 
+  render(); // draw the roles before the connection is up
   (async function start() {
     const [app, a, d] = await Promise.all(
       ['firebase-app.js', 'firebase-auth.js', 'firebase-database.js'].map((f) => import(SDK + f)));

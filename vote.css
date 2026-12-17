@@ -2,7 +2,17 @@
 a.brand { color: inherit; text-decoration: none; }
 main h2 { font: 400 25px var(--display); color: var(--brass-hi); }
 
-.gate { max-width: 420px; margin: 20px clamp(16px, 3vw, 44px) 60px; padding: 24px; border: 1px solid var(--brass-lo); border-radius: 8px; background: var(--deep); }
+/* Centered column. The cast grid below keeps its full width. */
+.hero { text-align: center; }
+.hero > p { margin-inline: auto; }
+main { max-width: 1040px; margin-inline: auto; }
+.officer, #stage, .write-in { max-width: 820px; margin-inline: auto; }
+.officer { text-align: center; }
+.officer .row { justify-content: center; }
+footer { text-align: center; }
+.credits { margin-top: 6px; font-size: 12px; opacity: .8; }
+
+.gate { max-width: 420px; margin: 20px auto 60px; padding: 24px; border: 1px solid var(--brass-lo); border-radius: 8px; background: var(--deep); }
 .gate h2 { font: 400 25px var(--display); color: var(--brass-hi); }
 
 .officer { margin-bottom: 22px; padding: 16px 20px; border: 1px dashed var(--brass); border-radius: 8px; background: #2c1c0a99; }
@@ -29,11 +39,13 @@ main h2 { font: 400 25px var(--display); color: var(--brass-hi); }
 .choice .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .choice .ct { font-variant-numeric: tabular-nums; color: var(--brass-hi); }
 .mine .choice { border-color: var(--brass-hi); box-shadow: inset 4px 0 0 var(--brass); }
+.choices .btn.icon { min-height: auto; font-size: 26px; }
 .choices select { flex: none; width: 130px; border: 1px solid var(--edge); border-radius: 5px; background: #051218; color: var(--mute); }
-.write-in { display: flex; gap: 8px; max-width: 600px; margin-top: 12px; padding: 14px; border: 1px solid var(--edge); border-radius: 8px; background: #081c24e6; }
+.write-in { display: flex; gap: 8px; margin-top: 12px; padding: 14px; border: 1px solid var(--edge); border-radius: 8px; background: #081c24e6; }
 .write-in input { margin: 0; }
 
-.cast-wrap { margin-top: 34px; }
+.cast-wrap { margin-top: 34px; text-align: center; }
+.cast { text-align: left; }
 .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 8px; margin-top: 12px; }
 .cast li { display: flex; align-items: center; gap: 12px; padding: 8px; background: #0e2832d9; border: 1px solid #234550; border-radius: 5px; }
 .cast li.now { border-color: var(--green); }
