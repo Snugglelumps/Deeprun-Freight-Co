@@ -1,34 +1,39 @@
-/* Music and stings for the host screen, synthesized here: no audio files to
- * license or load. Sound.play(mood) loops a mood; Sound.sting() marks a change.
+/* Music and stings for the host screen. Sound.play(mood) crossfades to that
+ * mood's track; the same track carries on without restarting. Sound.sting()
+ * marks a step change with a short chord.
  * Browsers only allow sound after a click, so the page calls Sound.unlock() on one.
+ * Tracks: Kevin MacLeod (incompetech.com), CC BY 4.0. Credited in vote.html.
  */
 (function () {
   'use strict';
-  // root: base note in Hz. scale: semitones above it. beat: ms per tick. busy: chance of a note per tick.
-  const MOODS = {
-    lobby: { root: 220, scale: [0, 3, 5, 7, 10, 12], beat: 420, busy: 0.45 },
-    intro: { root: 196, scale: [0, 3, 7, 8, 12], beat: 650, busy: 0.35 },
-    write: { root: 262, scale: [0, 2, 4, 7, 9, 12], beat: 300, busy: 0.5 },
-    vote: { root: 233, scale: [0, 1, 5, 7, 8, 12], beat: 210, busy: 0.6 },
-    result: { root: 262, scale: [0, 4, 7, 12, 16], beat: 360, busy: 0.4 },
-    wrap: { root: 196, scale: [0, 4, 7, 9, 12, 16], beat: 380, busy: 0.55 },
+  const TRACKS = {
+    lobby: 'thatched-villagers',
+    intro: 'minstrel-guild',
+    write: 'minstrel-guild',
+    vote: 'five-armies',
+    result: 'heroic-age',
+    wrap: 'heroic-age',
   };
-  const VOLUME = 0.3;
-  let ctx, out, timer, mood = null;
+  const VOLUME = 0.35;
+  const FADE_MS = 900;
+  let ctx = null; // for the sting; made on the first click
+  let track = null; // { name, audio }
   let muted = localStorage.getItem('dfc-mute') === '1';
 
-  const hz = (root, semis) => root * 2 ** (semis / 12);
-  function note(freq, at, dur, vol, type) {
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.type = type;
-    o.frequency.value = freq;
-    g.gain.setValueAtTime(0.0001, at);
-    g.gain.exponentialRampToValueAtTime(vol, at + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-    o.connect(g).connect(out);
-    o.start(at);
-    o.stop(at + dur + 0.05);
+  /** Moves audio.volume to `to` over FADE_MS, then calls done. */
+  function fade(audio, to, done) {
+    const from = audio.volume;
+    const start = performance.now();
+    const tick = setInterval(() => {
+      const t = Math.min(1, (performance.now() - start) / FADE_MS);
+      audio.volume = from + (to - from) * t;
+      if (t === 1) { clearInterval(tick); if (done) done(); }
+    }, 50);
+  }
+  function start(audio) {
+    if (!ctx || muted) return;
+    audio.play().catch((e) => console.error(e));
+    fade(audio, VOLUME);
   }
 
   window.Sound = {
@@ -36,40 +41,43 @@
     unlock() {
       if (ctx) return;
       ctx = new AudioContext();
-      out = ctx.createGain();
-      out.gain.value = muted ? 0 : VOLUME;
-      // A short echo makes the plain tones sound like a room.
-      const echo = ctx.createDelay();
-      const fade = ctx.createGain();
-      echo.delayTime.value = 0.32;
-      fade.gain.value = 0.35;
-      out.connect(ctx.destination);
-      out.connect(echo).connect(fade).connect(echo);
-      fade.connect(ctx.destination);
-      this.play(mood);
+      if (track) start(track.audio);
     },
     toggle() {
       muted = !muted;
       localStorage.setItem('dfc-mute', muted ? '1' : '0');
-      if (out) out.gain.value = muted ? 0 : VOLUME;
+      if (!track) return;
+      if (muted) track.audio.pause();
+      else start(track.audio);
     },
-    play(name) {
-      mood = name;
-      clearInterval(timer);
-      const m = MOODS[name];
-      if (!ctx || !m) return;
-      let tick = 0;
-      timer = setInterval(() => {
-        const at = ctx.currentTime + 0.05;
-        if (tick % 8 === 0) note(m.root / 2, at, (m.beat * 8) / 1000, 0.15, 'sine');
-        if (Math.random() < m.busy) note(hz(m.root, m.scale[Math.floor(Math.random() * m.scale.length)]), at, 0.5, 0.18, 'triangle');
-        tick++;
-      }, m.beat);
+    play(mood) {
+      const name = TRACKS[mood];
+      if (track && track.name === name) return;
+      if (track) {
+        const old = track.audio;
+        fade(old, 0, () => old.pause());
+      }
+      const audio = new Audio(`assets/music/${name}.mp3`);
+      audio.loop = true;
+      audio.volume = 0;
+      track = { name, audio };
+      start(audio);
     },
     sting() {
-      if (!ctx) return;
+      if (!ctx || muted) return;
       const at = ctx.currentTime + 0.02;
-      [0, 4, 7, 12].forEach((s, i) => note(hz(392, s), at + i * 0.07, 0.7, 0.22, 'triangle'));
+      [0, 4, 7, 12].forEach((semis, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.value = 392 * 2 ** (semis / 12);
+        g.gain.setValueAtTime(0.0001, at + i * 0.07);
+        g.gain.exponentialRampToValueAtTime(0.15, at + i * 0.07 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + i * 0.07 + 0.7);
+        o.connect(g).connect(ctx.destination);
+        o.start(at + i * 0.07);
+        o.stop(at + i * 0.07 + 0.75);
+      });
     },
   };
 })();

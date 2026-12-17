@@ -180,13 +180,17 @@
       host && room && el('p', null, `Join at ${location.host}${location.pathname}`),
       crowd()),
     intro: (role) => el('div', { class: 'intro' }, portrait(role, 'art'),
-      el('div', null, el('p', { class: 'step' }, roleNo(role)), el('h2', null, role.name))),
+      el('div', null, el('p', { class: 'step' }, roleNo(role)), el('h2', null, role.name),
+        el('p', { class: 'line' }, host ? 'Press Next to open write-ins.' : 'Write-ins open when the host moves on.'))),
     write: (role) => el('div', { class: 'round' },
-      head(role, `Who should play ${role.name}? Write in a name.`), crowd(of('writes', role))),
+      head(role, host ? 'Players are writing in names on their screens.' : `Who should play ${role.name}? Write in a name below.`),
+      crowd(of('writes', role))),
     vote: (role) => {
       const mine = of('votes', role)[uid];
       return el('div', { class: 'round' },
-        head(role, mine ? `You voted ${mine}. Tap another to change it.` : `Vote: who plays ${role.name}?`,
+        head(role, !names(role).length ? 'Nobody wrote in a name, so there is nothing to vote on.'
+          : host ? 'Players are voting on their screens.'
+            : mine ? `You voted ${mine}. Tap another to change it.` : `Vote: who plays ${role.name}?`,
           el('ul', { class: 'choices' }, names(role).map((n) => el('li', { class: n === mine ? 'mine' : '' },
             el('button', { class: 'choice', disabled: host, onclick: () => answer('votes', role, n) }, el('span', { class: 'nm' }, n)))))),
         crowd(of('votes', role)));
@@ -332,6 +336,7 @@
   $('host-back').addEventListener('click', () => goTo(d.step - 1));
   $('host-next').addEventListener('click', () => goTo(d.step + 1));
   $('host-room').addEventListener('click', newRoom);
+  $('host-wipe').addEventListener('click', () => save(D.set(D.ref(db, 'vote/doodles'), null)));
   $('host-sound').addEventListener('click', () => { Sound.toggle(); render(); });
   addEventListener('pointerdown', () => { if (host) Sound.unlock(); }); // browsers allow sound only after a click
 
