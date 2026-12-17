@@ -6,15 +6,39 @@
       ".read": true,
       ".write": "auth != null && auth.uid === 'NMdRESRTuUURLfgwC4R025P4sri1'"
     },
+    "room": {
+      ".read": "auth != null && auth.uid === 'NMdRESRTuUURLfgwC4R025P4sri1'",
+      ".write": "auth != null && auth.uid === 'NMdRESRTuUURLfgwC4R025P4sri1'"
+    },
     "vote": {
-      ".read": true,
+      ".read": "auth != null && (auth.uid === 'NMdRESRTuUURLfgwC4R025P4sri1' || (root.child('room').exists() && root.child('vote/players/' + auth.uid + '/room').val() === root.child('room').val()))",
       ".write": "auth != null && auth.uid === 'NMdRESRTuUURLfgwC4R025P4sri1'",
-      "ballots": {
+      "players": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && root.child('room').exists() && newData.child('room').val() === root.child('room').val()",
+          ".validate": "newData.hasChildren(['room', 'name', 'pic']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 16 && newData.child('pic').isNumber() && newData.child('pic').val() >= 0 && newData.child('pic').val() <= 7"
+        }
+      },
+      "writes": {
         "$role": {
-          "$voter": {
-            ".write": "auth != null && auth.uid === $voter && root.child('vote/current').val() === $role && root.child('vote/open').val() === true",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('room').exists() && root.child('vote/players/' + auth.uid + '/room').val() === root.child('room').val() && root.child('vote/now/kind').val() === 'write' && root.child('vote/now/role').val() === $role",
             ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
           }
+        }
+      },
+      "votes": {
+        "$role": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('room').exists() && root.child('vote/players/' + auth.uid + '/room').val() === root.child('room').val() && root.child('vote/now/kind').val() === 'vote' && root.child('vote/now/role').val() === $role",
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          }
+        }
+      },
+      "doodles": {
+        "$id": {
+          ".write": "auth != null && !data.exists() && root.child('room').exists() && root.child('vote/players/' + auth.uid + '/room').val() === root.child('room').val()",
+          ".validate": "newData.child('u').val() === auth.uid && newData.child('p').isString() && newData.child('p').val().length <= 4000 && newData.child('c').isString() && newData.child('c').val().length <= 9"
         }
       }
     }

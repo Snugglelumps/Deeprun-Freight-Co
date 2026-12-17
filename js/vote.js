@@ -1,11 +1,16 @@
-/* Live casting vote. The officer moves through the roles; everyone else votes
- * for who should play the current one, by picking a name or writing one in.
+/* Casting Call: a live, Jackbox-style game for picking who plays each role.
+ * The host (dispatch login) steps everyone through the event. Players join from
+ * their own screens with the room code, a name and a picture.
  *
- * Data, under vote/ in the Realtime Database:
- *   current  id of the role on screen
- *   open     true while votes are accepted
- *   ballots/<role id>/<voter uid> = the name they voted for
- * Voters sign in anonymously, so the rules can hold each of them to one ballot.
+ * Data:
+ *   room                      current room code (host only)
+ *   vote/step                 index into STEPS: the screen everyone is on
+ *   vote/now { kind, role }   the same step spelled out, for the database rules
+ *   vote/players/<uid>        { room, name, pic }
+ *   vote/writes/<role>/<uid>  the name a player wrote in
+ *   vote/votes/<role>/<uid>   the name a player voted for
+ *   vote/doodles/<id>         { u, c, p }: one pen stroke on the stage background
+ * database.rules.json lets a player in only while their room matches the code.
  */
 (function () {
   'use strict';
@@ -13,37 +18,54 @@
   const cfg = window.DFC_CONFIG;
   const $ = (id) => document.getElementById(id);
 
-  // Voting order. Pictures are the film's actors (the eagle stands in for Gwaihir).
-  // A role without img shows its initial.
+  // Casting order. Each role's picture is assets/lotr/<id>.jpg, cropped to 5:7.
   const ROLES = [
-    { id: 'gandalf', name: 'Gandalf', img: 'assets/lotr/gandalf.jpg' },
-    { id: 'frodo', name: 'Frodo', img: 'assets/lotr/frodo.jpg' },
-    { id: 'sam', name: 'Sam', img: 'assets/lotr/sam.jpg' },
-    { id: 'merry', name: 'Merry', img: 'assets/lotr/merry.jpg' },
-    { id: 'pippin', name: 'Pippin', img: 'assets/lotr/pippin.jpg' },
-    { id: 'aragorn', name: 'Aragorn', img: 'assets/lotr/aragorn.jpg' },
-    { id: 'legolas', name: 'Legolas', img: 'assets/lotr/legolas.jpg' },
-    { id: 'gimli', name: 'Gimli', img: 'assets/lotr/gimli.jpg' },
-    { id: 'boromir', name: 'Boromir', img: 'assets/lotr/boromir.jpg' },
-    { id: 'elrond', name: 'Elrond', img: 'assets/lotr/elrond.jpg' },
-    { id: 'galadriel', name: 'Galadriel', img: 'assets/lotr/galadriel.jpg' },
-    { id: 'celeborn', name: 'Celeborn', img: 'assets/lotr/celeborn.jpg' },
-    { id: 'arwen', name: 'Arwen', img: 'assets/lotr/arwen.jpg' },
-    { id: 'gollum', name: 'Gollum', img: 'assets/lotr/gollum.png' },
-    { id: 'bilbo', name: 'Bilbo', img: 'assets/lotr/bilbo.jpg' },
-    { id: 'saruman', name: 'Saruman', img: 'assets/lotr/saruman.jpg' },
-    { id: 'peter-jackson', name: 'Peter Jackson', img: 'assets/lotr/peter-jackson.jpg' },
-    { id: 'farmer-maggot', name: 'Farmer Maggot', img: 'assets/lotr/farmer-maggot.jpg' },
+    { id: 'gandalf', name: 'Gandalf' },
+    { id: 'frodo', name: 'Frodo' },
+    { id: 'sam', name: 'Sam' },
+    { id: 'merry', name: 'Merry' },
+    { id: 'pippin', name: 'Pippin' },
+    { id: 'aragorn', name: 'Aragorn' },
+    { id: 'legolas', name: 'Legolas' },
+    { id: 'gimli', name: 'Gimli' },
+    { id: 'boromir', name: 'Boromir' },
+    { id: 'elrond', name: 'Elrond' },
+    { id: 'galadriel', name: 'Galadriel' },
+    { id: 'celeborn', name: 'Celeborn' },
+    { id: 'arwen', name: 'Arwen' },
+    { id: 'gollum', name: 'Gollum' },
+    { id: 'bilbo', name: 'Bilbo' },
+    { id: 'saruman', name: 'Saruman' },
+    { id: 'sauron', name: 'Eye of Sauron' },
+    { id: 'peter-jackson', name: 'Peter Jackson' },
+    { id: 'farmer-maggot', name: 'Farmer Maggot' },
     { id: 'balrog', name: 'Balrog' },
-    { id: 'gwaihir', name: 'Gwaihir', img: 'assets/lotr/gwaihir.jpg' },
+    { id: 'gwaihir', name: 'Gwaihir' },
   ];
+  const PICS = ['🧙', '🧝', '🧔', '🧑‍🌾', '🐉', '🦅', '💍', '🍄']; // pic is an index; the rules allow 0-7
+  const COLORS = ['#f8dd9c', '#6fe6ff', '#ff9f86', '#69dc97', '#d9a0ff', '#ffd166', '#ff7aa8', '#9db5ff'];
+  const HOST_PEN = '#ffffff';
   const MAX_NAME = 40; // also in database.rules.json
+  const MAX_PLAYER = 16; // also in database.rules.json
+
+  // The whole event, in order. The host moves through it with Back and Next.
+  const STEPS = [{ kind: 'lobby' }];
+  for (const r of ROLES) for (const kind of ['intro', 'write', 'vote', 'result']) STEPS.push({ kind, role: r.id });
+  STEPS.push({ kind: 'unanimous' }, { kind: 'divisive' }, { kind: 'cast' });
+  const LABEL = { lobby: 'Lobby', intro: 'Character', write: 'Write-in round', vote: 'Voting round', result: 'Result',
+    unanimous: 'Most unanimous', divisive: 'Most divisive', cast: 'The cast' };
+  const MOOD = { lobby: 'lobby', intro: 'intro', write: 'write', vote: 'vote', result: 'result' }; // the rest: 'wrap'
 
   let A, D, auth, db;
-  let data = {};
   let uid = null;
-  let officer = false;
+  let host = false;
+  let room = ''; // the host's view of the room code
+  const d = { step: 0, players: {}, writes: {}, votes: {} };
+  let shown = -1; // the step on screen, so its entrance plays once
+  let stop = []; // unsubscribers for the live listeners
+  let pic = 0; // picture picked on the join screen
 
+  /* ---------- helpers ---------- */
   function el(tag, props, ...kids) {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(props || {})) {
@@ -64,134 +86,236 @@
   async function save(promise) {
     try { await promise; } catch (e) {
       console.error(e);
-      toast(/permission/i.test(e.message || '') ? 'Not saved: voting on this role is closed.' : 'Not saved: ' + e.message, true);
+      toast(/permission/i.test(e.message || '') ? 'Not saved: that round is closed.' : 'Not saved: ' + e.message, true);
     }
   }
+  const clean = (s, max) => s.trim().replace(/\s+/g, ' ').slice(0, max);
+  const roleNo = (role) => `Role ${ROLES.indexOf(role) + 1} of ${ROLES.length}`;
+  const of = (node, role) => (d[node] && d[node][role.id]) || {};
 
-  const ballots = (role) => (data.ballots && data.ballots[role.id]) || {};
-  /** [[name, votes]], most votes first. */
-  function tally(role) {
+  /** [[name, count]], most first. */
+  function tally(byPlayer) {
     const n = {};
-    for (const name of Object.values(ballots(role))) n[name] = (n[name] || 0) + 1;
+    for (const name of Object.values(byPlayer || {})) n[name] = (n[name] || 0) + 1;
     return Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }
+  /** The names written in for a role, A to Z, so the order gives nothing away. */
+  const names = (role) => [...new Set(Object.values(of('writes', role)))].sort((a, b) => a.localeCompare(b));
   function winner(role) {
-    const t = tally(role);
-    if (!t.length) return '';
+    const t = tally(of('votes', role));
     return t.filter(([, v]) => v === t[0][1]).map(([n]) => n).join(' / ');
   }
-  function portrait(role, cls) {
-    return role.img
-      ? el('img', { class: cls, src: role.img, alt: '' })
-      : el('div', { class: cls + ' mono', 'aria-hidden': 'true' }, role.name[0]);
+  /** Roles with at least two votes, with how much of the vote the leader got. */
+  function standings() {
+    return ROLES.map((role) => {
+      const t = tally(of('votes', role));
+      const total = t.reduce((s, [, v]) => s + v, 0);
+      return { role, t, total, share: total ? t[0][1] / total : 0 };
+    }).filter((x) => x.total >= 2);
   }
 
   /* ---------- actions ---------- */
-  function vote(role, typed) {
-    let name = typed.trim().replace(/\s+/g, ' ').slice(0, MAX_NAME);
+  function goTo(n) {
+    const s = STEPS[n];
+    const changes = { 'vote/step': n, 'vote/now': { kind: s.kind, role: s.role || null } };
+    if (s.kind === 'intro' || s.kind === 'lobby') changes['vote/doodles'] = null; // fresh canvas per character
+    save(D.update(D.ref(db), changes));
+  }
+  function newRoom() {
+    if (!confirm('Open a new room? Everyone has to join again, and all write-ins and votes are cleared.')) return;
+    const letters = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so no accidental words
+    const code = Array.from({ length: 4 }, () => letters[Math.floor(Math.random() * letters.length)]).join('');
+    save(D.update(D.ref(db), { room: code, vote: { step: 0, now: { kind: 'lobby' } } }));
+  }
+  /** Saves a write-in or a vote. A write-in that differs only in case reuses the existing spelling. */
+  function answer(node, role, typed) {
+    let name = clean(typed, MAX_NAME);
     if (!name) return;
-    // Reuse an existing spelling when only the case differs.
-    const same = tally(role).find(([n]) => n.toLowerCase() === name.toLowerCase());
-    if (same) name = same[0];
-    save(D.set(D.ref(db, `vote/ballots/${role.id}/${uid}`), name));
+    const same = names(role).find((n) => n.toLowerCase() === name.toLowerCase());
+    if (same) name = same;
+    save(D.set(D.ref(db, `vote/${node}/${role.id}/${uid}`), name));
   }
-  function goTo(role) {
-    save(D.update(D.ref(db, 'vote'), { current: role.id, open: true }));
-  }
-  function setOpen(open) {
-    save(D.set(D.ref(db, 'vote/open'), open));
-  }
-  /** Every ballot for `from` on this role now reads `to`. */
-  function fuse(role, from, to) {
+  /** Every write-in and vote for `from` on this role now reads `to`; with to = null they are deleted. */
+  function rename(role, from, to) {
     const changes = {};
-    for (const [voter, name] of Object.entries(ballots(role))) {
-      if (name === from) changes[`vote/ballots/${role.id}/${voter}`] = to;
-    }
-    save(D.update(D.ref(db), changes));
-  }
-  /** Removes a name and every vote for it on this role. Those voters can vote again. */
-  function remove(role, name) {
-    if (!confirm(`Delete "${name}" and its votes?`)) return;
-    const changes = {};
-    for (const [voter, n] of Object.entries(ballots(role))) {
-      if (n === name) changes[`vote/ballots/${role.id}/${voter}`] = null;
+    for (const node of ['writes', 'votes']) {
+      for (const [p, n] of Object.entries(of(node, role))) if (n === from) changes[`vote/${node}/${role.id}/${p}`] = to;
     }
     save(D.update(D.ref(db), changes));
   }
 
-  /* ---------- drawing ---------- */
-  function render() {
-    const i = ROLES.findIndex((r) => r.id === data.current);
-    const role = ROLES[i];
-    $('officer').hidden = !officer;
-    // The write-in box sits outside the stage, so live updates don't wipe what someone is typing.
-    $('write-in').hidden = !(role && data.open === true);
-    $('stage').replaceChildren(role ? stage(role, i) : waiting());
-    if (officer) renderOfficer(i);
-    $('cast').replaceChildren(...ROLES.map((r) => {
-      const w = winner(r);
-      return el('li', { class: r === role ? 'now' : '' }, portrait(r, 'thumb'),
-        el('div', null, el('b', null, r.name), el('span', null, r === role && data.open ? 'Voting now' : w || '-')));
-    }));
+  /* ---------- views ---------- */
+  const portrait = (role, cls) => el('img', { class: cls, src: `assets/lotr/${role.id}.jpg`, alt: '' });
+  /** Everyone in the room. With byPlayer, those who have answered are lit. */
+  function crowd(byPlayer) {
+    return el('ul', { class: 'faces' }, Object.entries(d.players || {}).map(([id, p]) =>
+      el('li', { class: !byPlayer || byPlayer[id] != null ? 'in' : '', style: `--c:${COLORS[p.pic]}` },
+        el('span', { class: 'pic' }, PICS[p.pic]), el('span', { class: 'who' }, p.name))));
   }
-
-  function waiting() {
-    return el('div', { class: 'empty' }, el('h2', null, 'Casting has not started'),
-      el('p', null, officer ? 'Press Start below to open voting on the first role.' : 'Stay on this page. The first role appears here when voting opens.'));
+  /** The character's picture, with its name, a line of text and anything else beside it. */
+  function head(role, line, ...more) {
+    return el('div', { class: 'head' }, portrait(role, 'art'),
+      el('div', null, el('p', { class: 'step' }, roleNo(role)), el('h2', null, role.name), el('p', { class: 'line' }, line), more));
   }
-
-  function stage(role, i) {
-    const t = tally(role);
+  function bars(t) {
     const total = t.reduce((s, [, v]) => s + v, 0);
-    const mine = ballots(role)[uid];
-    const open = data.open === true;
-    const names = t.map(([name, votes]) => el('li', { class: name === mine ? 'mine' : '' },
-      el('button', { class: 'choice', disabled: !open || !uid, onclick: () => vote(role, name) },
-        el('i', { style: `width:${(100 * votes) / total}%` }),
-        el('span', { class: 'nm' }, name),
-        el('span', { class: 'ct' }, String(votes))),
-      officer && t.length > 1 && el('select', { 'aria-label': `Fuse ${name} into`, onchange: (e) => fuse(role, name, e.target.value) },
-        el('option', { value: '' }, 'Fuse into...'),
-        t.filter(([n]) => n !== name).map(([n]) => el('option', { value: n }, n))),
-      officer && el('button', { class: 'btn icon danger', 'aria-label': `Delete ${name}`, onclick: () => remove(role, name) }, '\u00d7')));
-
-    return el('div', { class: 'role' },
-      portrait(role, 'art'),
-      el('div', { class: 'role-body' },
-        el('p', { class: 'step' }, `Role ${i + 1} of ${ROLES.length}`),
-        el('h2', null, role.name),
-        el('p', { class: 'state ' + (open ? 'open' : 'shut') },
-          open ? (mine ? `Your vote: ${mine}. Click another name to change it.` : 'Who should play this role? Pick a name or write one in.')
-            : `Voting closed. ${winner(role) ? 'Cast: ' + winner(role) : 'No votes.'}`),
-        el('ul', { class: 'choices' }, names)));
+    return el('ul', { class: 'choices' }, t.map(([name, n]) => el('li', null,
+      el('div', { class: 'choice' }, el('i', { style: `width:${(100 * n) / total}%` }), el('span', { class: 'nm' }, name), el('span', { class: 'ct' }, String(n))))));
+  }
+  function award(title, x) {
+    if (!x) return el('div', { class: 'award' }, el('h1', null, title), el('p', { class: 'line' }, 'Not enough votes to say.'));
+    return el('div', { class: 'award' }, el('h1', null, title),
+      head(x.role, `${x.t[0][1]} of ${x.total} picked ${x.t[0][0]}`, bars(x.t)));
+  }
+  function castList(role) {
+    return el('ul', { class: 'cast' }, ROLES.map((r) => el('li', { class: r === role ? 'now' : '' }, portrait(r, 'thumb'),
+      el('div', null, el('b', null, r.name), el('span', null, r === role ? 'Casting now' : winner(r) || '-')))));
   }
 
-  function renderOfficer(i) {
-    const prev = ROLES[i - 1];
-    const next = i < 0 ? ROLES[0] : ROLES[i + 1];
-    $('officer-body').replaceChildren(
-      el('button', { class: 'btn', disabled: !prev, onclick: () => goTo(prev) }, prev ? `< ${prev.name}` : '<'),
-      i >= 0 && el('button', { class: 'btn', onclick: () => setOpen(!data.open) }, data.open ? 'Close voting' : 'Reopen voting'),
-      el('button', { class: 'btn brass', disabled: !next, onclick: () => goTo(next) }, i < 0 ? 'Start' : next ? `${next.name} >` : 'Last role'));
+  const VIEWS = {
+    lobby: () => el('div', { class: 'lobby' },
+      el('h1', null, 'Casting Call'),
+      el('p', { class: 'line' }, 'Who plays who in the Fellowship?'),
+      host && el('p', { class: 'code' }, room ? ['Room code ', el('b', null, room)] : 'Press New room to open the doors.'),
+      host && room && el('p', null, `Join at ${location.host}${location.pathname}`),
+      crowd()),
+    intro: (role) => el('div', { class: 'intro' }, portrait(role, 'art'),
+      el('div', null, el('p', { class: 'step' }, roleNo(role)), el('h2', null, role.name))),
+    write: (role) => el('div', { class: 'round' },
+      head(role, `Who should play ${role.name}? Write in a name.`), crowd(of('writes', role))),
+    vote: (role) => {
+      const mine = of('votes', role)[uid];
+      return el('div', { class: 'round' },
+        head(role, mine ? `You voted ${mine}. Tap another to change it.` : `Vote: who plays ${role.name}?`,
+          el('ul', { class: 'choices' }, names(role).map((n) => el('li', { class: n === mine ? 'mine' : '' },
+            el('button', { class: 'choice', disabled: host, onclick: () => answer('votes', role, n) }, el('span', { class: 'nm' }, n)))))),
+        crowd(of('votes', role)));
+    },
+    result: (role) => el('div', { class: 'round' },
+      head(role, winner(role) ? `Cast: ${winner(role)}` : 'No votes.', bars(tally(of('votes', role))))),
+    unanimous: () => award('Most unanimous', standings().sort((a, b) => b.share - a.share || b.total - a.total)[0]),
+    divisive: () => award('Most divisive', standings().sort((a, b) => a.share - b.share || b.t.length - a.t.length)[0]),
+    cast: () => el('div', { class: 'award' }, el('h1', null, 'The cast'), castList()),
+  };
+
+  function render() {
+    const step = STEPS[d.step] || STEPS[0];
+    const role = ROLES.find((r) => r.id === step.role);
+    const view = VIEWS[step.kind](role);
+    view.classList.add('view');
+    if (d.step !== shown) {
+      shown = d.step;
+      view.classList.add('enter');
+      $('wipe').classList.remove('go');
+      void $('wipe').offsetWidth; // restart the animation
+      $('wipe').classList.add('go');
+      if (host) { Sound.sting(); Sound.play(MOOD[step.kind] || 'wrap'); }
+    }
+    $('stage-body').replaceChildren(view);
+
+    const mine = role && of('writes', role)[uid];
+    $('write-in').hidden = host || step.kind !== 'write';
+    $('write-in-mine').textContent = mine ? `You wrote in ${mine}. Send another name to change it.` : '';
+    $('cast-wrap').hidden = step.kind === 'lobby' || step.kind === 'cast';
+    $('cast-wrap').replaceChildren(el('h2', null, 'The cast so far'), castList(role));
+    const me = d.players[uid];
+    $('me').replaceChildren(...(me && !host ? [PICS[me.pic], ' ', me.name] : []));
+    if (host) renderHost(step, role);
   }
 
+  function renderHost(step, role) {
+    $('host-step').textContent = `${d.step + 1}/${STEPS.length} · ${role ? role.name + ' · ' : ''}${LABEL[step.kind]}`;
+    $('host-back').disabled = d.step <= 0;
+    $('host-next').disabled = d.step >= STEPS.length - 1;
+    $('host-sound').textContent = Sound.muted ? 'Sound: off' : 'Sound: on';
+    const tools = role && ['write', 'vote', 'result'].includes(step.kind);
+    $('host-names').replaceChildren(...(!tools ? [] : names(role).map((n) => {
+      const count = (node) => Object.values(of(node, role)).filter((x) => x === n).length;
+      const others = names(role).filter((x) => x !== n);
+      return el('li', null,
+        el('span', { class: 'nm' }, n),
+        el('span', { class: 'ct' }, `${count('writes')} wrote, ${count('votes')} voted`),
+        others.length > 0 && el('select', { 'aria-label': `Fuse ${n} into`, onchange: (e) => rename(role, n, e.target.value) },
+          el('option', { value: '' }, 'Fuse into...'), others.map((o) => el('option', { value: o }, o))),
+        el('button', { class: 'btn icon danger', 'aria-label': `Delete ${n}`,
+          onclick: () => confirm(`Delete "${n}" and its votes?`) && rename(role, n, null) }, '×'));
+    })));
+  }
+
+  /* ---------- joining ---------- */
+  function show(screen) {
+    $('join').hidden = screen !== 'join';
+    $('game').hidden = screen !== 'game';
+    $('host').hidden = !host;
+    $('btn-leave').hidden = host || screen !== 'game';
+    $('btn-host').textContent = host ? 'Log out' : 'Host';
+  }
+  function unlisten() {
+    stop.forEach((f) => f());
+    stop = [];
+  }
+  function listen() {
+    unlisten();
+    const lost = (e) => { // the read was refused: the room code changed, or this player never joined
+      console.error(e);
+      unlisten();
+      $('join-err').textContent = saved || host ? 'That room has closed. Join with the new code.' : '';
+      show('join');
+    };
+    stop = ['step', 'players', 'writes', 'votes'].map((k) => D.onValue(D.ref(db, 'vote/' + k), (s) => {
+      d[k] = s.val() ?? (k === 'step' ? 0 : {});
+      if (k === 'players' && !host && !d.players[uid]) { lost('No longer in the room: a new room was opened.'); return; }
+      render();
+    }, lost));
+    stop.push(D.onValue(D.ref(db, 'vote/doodles'), (s) => Doodle.show(s.val()), lost));
+    if (host) stop.push(D.onValue(D.ref(db, 'room'), (s) => { room = s.val() || ''; render(); }));
+    show('game');
+  }
+
+  $('join-pics').append(...PICS.map((p, i) => el('button', { type: 'button', class: 'pick-pic', style: `--c:${COLORS[i]}`, 'aria-label': `Picture ${i + 1}`,
+    onclick: (e) => { pic = i; document.querySelectorAll('.pick-pic').forEach((b) => b.classList.toggle('sel', b === e.currentTarget)); } }, p)));
+  const saved = JSON.parse(localStorage.getItem('dfc-player') || 'null');
+  if (saved) { $('join-name').value = saved.name; pic = saved.pic; }
+  $('join-room').value = new URLSearchParams(location.search).get('room') || '';
+  document.querySelectorAll('.pick-pic')[pic].classList.add('sel');
+
+  $('join').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = clean($('join-name').value, MAX_PLAYER);
+    const code = $('join-room').value.trim().toUpperCase();
+    if (!uid || !name) return;
+    try {
+      await D.set(D.ref(db, 'vote/players/' + uid), { room: code, name, pic });
+    } catch (err) {
+      console.error(err);
+      $('join-err').textContent = 'No room with that code.';
+      return;
+    }
+    $('join-err').textContent = '';
+    localStorage.setItem('dfc-player', JSON.stringify({ name, pic }));
+    Doodle.setPen(COLORS[pic]);
+    listen();
+  });
+  $('btn-leave').addEventListener('click', () => {
+    unlisten();
+    show('join');
+  });
   $('write-in').addEventListener('submit', (e) => {
     e.preventDefault();
-    const role = ROLES.find((r) => r.id === data.current);
-    if (role && uid) vote(role, $('write-in-name').value);
+    const role = ROLES.find((r) => r.id === STEPS[d.step].role);
+    if (role) answer('writes', role, $('write-in-name').value);
     $('write-in').reset();
   });
 
-  /* ---------- login ---------- */
-  $('btn-auth').addEventListener('click', () => {
-    if (officer) { A.signOut(auth); return; }
+  /* ---------- host ---------- */
+  $('btn-host').addEventListener('click', () => {
+    if (host) { A.signOut(auth); return; }
     $('login-err').textContent = '';
     $('dlg-login').showModal();
     $('login-pw').focus();
   });
   $('form-login').addEventListener('submit', async (e) => {
     e.preventDefault();
-    $('login-err').textContent = '';
     try {
       await A.signInWithEmailAndPassword(auth, cfg.managerEmail, $('login-pw').value);
       $('dlg-login').close();
@@ -205,65 +329,45 @@
     }
   });
   document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
-
-  /* ---------- crew password ----------
-   * A door sign, not a lock: the word is readable in this file. It keeps out
-   * passers-by; the database rules still decide who can write what. */
-  const CREW_WORD = 'dfc';
-  function showMain() {
-    $('gate').hidden = true;
-    $('main').hidden = false;
-  }
-  if (localStorage.getItem('dfc-crew') === CREW_WORD) showMain();
-  else $('gate').hidden = false;
-  $('gate').addEventListener('submit', (e) => {
-    e.preventDefault();
-    if ($('gate-pw').value.trim().toLowerCase() !== CREW_WORD) { $('gate-err').textContent = 'Wrong password.'; return; }
-    localStorage.setItem('dfc-crew', CREW_WORD);
-    showMain();
-  });
+  $('host-back').addEventListener('click', () => goTo(d.step - 1));
+  $('host-next').addEventListener('click', () => goTo(d.step + 1));
+  $('host-room').addEventListener('click', newRoom);
+  $('host-sound').addEventListener('click', () => { Sound.toggle(); render(); });
+  addEventListener('pointerdown', () => { if (host) Sound.unlock(); }); // browsers allow sound only after a click
 
   /* ---------- start ---------- */
   function lamp(s, text) {
     $('lamp').className = 'lamp ' + s;
     $('lamp').querySelector('b').textContent = text;
   }
-  function notice(text) {
-    $('notice').hidden = !text;
-    $('notice').textContent = text || '';
-  }
+  Doodle.attach($('doodle'), (stroke) => save(D.push(D.ref(db, 'vote/doodles'), { u: uid, ...stroke })));
+  render();
 
-  render(); // draw the roles before the connection is up
   (async function start() {
-    const [app, a, d] = await Promise.all(
+    const [app, a, dbm] = await Promise.all(
       ['firebase-app.js', 'firebase-auth.js', 'firebase-database.js'].map((f) => import(SDK + f)));
-    A = a; D = d;
+    A = a; D = dbm;
     const fb = app.initializeApp(cfg.firebase);
     auth = A.getAuth(fb);
     db = D.getDatabase(fb);
 
     A.onAuthStateChanged(auth, (u) => {
-      // Everyone without the officer login votes as an anonymous user.
-      if (!u) {
-        A.signInAnonymously(auth).catch((e) => {
-          console.error(e);
-          notice('Voting is unavailable: turn on Anonymous sign-in in the Firebase console.');
-        });
+      unlisten();
+      if (!u) { // everyone but the host plays as an anonymous user
+        A.signInAnonymously(auth).catch((e) => { console.error(e); toast('Could not connect: anonymous sign-in is off in Firebase.', true); });
+        return;
       }
-      uid = u ? u.uid : null;
-      officer = !!u && !u.isAnonymous;
-      $('btn-auth').textContent = officer ? 'Log out' : 'Dispatch login';
-      render();
+      uid = u.uid;
+      host = !u.isAnonymous;
+      shown = -1;
+      Doodle.setPen(host ? HOST_PEN : saved ? COLORS[saved.pic] : null);
+      if (host || saved) listen(); // a returning player goes straight in, or back to join if the room changed
+      else show('join');
     });
     D.onValue(D.ref(db, '.info/connected'), (s) => (s.val() ? lamp('live', 'Live') : lamp('offline', 'Reconnecting')));
-    D.onValue(D.ref(db, 'vote'), (s) => { data = s.val() || {}; render(); }, (e) => {
-      console.error(e);
-      lamp('error', 'Offline');
-      notice('The database refused the read. Publish database.rules.json in the Firebase console.');
-    });
   })().catch((e) => {
     console.error(e);
     lamp('error', 'Offline');
-    notice('Could not start the live connection.');
+    toast('Could not start the live connection.', true);
   });
 })();
