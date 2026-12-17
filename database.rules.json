@@ -5,6 +5,18 @@
     "bracket": {
       ".read": true,
       ".write": "auth != null && auth.uid === 'NMdRESRTuUURLfgwC4R025P4sri1'"
+    },
+    "vote": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'NMdRESRTuUURLfgwC4R025P4sri1'",
+      "ballots": {
+        "$role": {
+          "$voter": {
+            ".write": "auth != null && auth.uid === $voter && root.child('vote/current').val() === $role && root.child('vote/open').val() === true",
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          }
+        }
+      }
     }
   }
 }

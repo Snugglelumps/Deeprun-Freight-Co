@@ -580,7 +580,7 @@
       $('lamp').className = 'lamp ' + s;
       $('lamp').querySelector('b').textContent = { live: 'Live', practice: 'Practice mode', offline: 'Reconnecting', error: 'Offline' }[s];
       $('notice').hidden = !(s === 'error' || s === 'practice');
-      $('notice').textContent = s === 'practice' ? 'Practice mode. Changes stay in this browser until Firebase is connected (see README).' : detail || '';
+      $('notice').textContent = s === 'practice' ? 'Practice mode. Changes stay in this browser until Firebase is connected.' : detail || '';
     },
   });
 })();

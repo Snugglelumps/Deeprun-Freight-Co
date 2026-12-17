@@ -1,4 +1,4 @@
-/* Paste your Firebase web config here (see README.md).
+/* Firebase web config for this site.
  *
  * These values are meant to be public. They identify the project but grant no
  * access; write access is enforced by database.rules.json on Firebase's servers.

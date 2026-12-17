@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deeprun Freight Co. | Casting Vote</title>
+  <meta name="theme-color" content="#06141a">
+  <link rel="icon" href="assets/emblem.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Saira+Stencil+One&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="vote.css">
+</head>
+<body>
+  <div class="water" aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="brand" href="./">
+      <img src="assets/emblem.svg" alt="" width="64" height="64">
+      <div>
+        <p class="brand-name">Deeprun Freight Co.</p>
+        <p class="brand-sub">Back to the bracket</p>
+      </div>
+    </a>
+    <div class="top-actions">
+      <span class="lamp" id="lamp" role="status"><i></i><b>Connecting</b></span>
+      <button class="btn ghost" id="btn-auth">Dispatch login</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1>Casting Call</h1>
+    <p>Who plays who in the Fellowship? One role at a time, live.</p>
+  </section>
+
+  <form class="gate" id="gate" hidden>
+    <h2>Crew only</h2>
+    <label>Password<input id="gate-pw" autocomplete="off"></label>
+    <p class="err" id="gate-err" role="alert"></p>
+    <div class="row"><button class="btn brass">Enter</button></div>
+  </form>
+
+  <main id="main" hidden>
+    <div class="notice" id="notice" hidden></div>
+    <section class="officer" id="officer" hidden aria-label="Run the vote">
+      <h2>Run the vote</h2>
+      <div class="row" id="officer-body"></div>
+      <p class="hint">Use "Fuse into..." next to a name to merge misspellings. All its votes move to the other name.</p>
+    </section>
+    <section id="stage" aria-live="polite"></section>
+    <form class="write-in" id="write-in" hidden>
+      <input id="write-in-name" maxlength="40" placeholder="Write in a name" autocomplete="off" aria-label="Write in a name">
+      <button class="btn brass">Vote</button>
+    </form>
+    <section class="cast-wrap">
+      <h2>The cast so far</h2>
+      <ul class="cast" id="cast"></ul>
+    </section>
+  </main>
+
+  <footer>
+    Deeprun Freight Co. is a player-run guild. Not affiliated with Blizzard Entertainment or the Tolkien Estate.
+    Pictures from Wikimedia Commons: Arwen by Anna Kulisz (CC BY-SA 4.0); Gollum by Eva Rinaldi (CC BY-SA 2.0);
+    Peter Jackson by Gage Skidmore (CC BY-SA 2.0); Isengard emblem by Rondad after Zigeuner (CC BY-SA 3.0).
+  </footer>
+
+  <dialog id="dlg-login" aria-labelledby="login-h">
+    <form id="form-login">
+      <h2 id="login-h">Dispatch login</h2>
+      <p>Management only. Enter the dispatch password.</p>
+      <input type="text" name="username" autocomplete="username" value="dispatch" class="vh" tabindex="-1" aria-hidden="true" readonly>
+      <label>Password<input type="password" id="login-pw" autocomplete="current-password"></label>
+      <p class="err" id="login-err" role="alert"></p>
+      <div class="row end"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn brass">Log in</button></div>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/vote.js"></script>
+</body>
+</html>

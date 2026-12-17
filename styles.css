@@ -48,6 +48,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .btn { border: 1px solid var(--edge); background: #0c252ecc; border-radius: 5px; padding: 8px 16px; min-height: 40px; font: 600 17px/1.2 var(--cond); cursor: pointer; transition: filter .15s, background .15s; }
 .btn:hover:not(:disabled) { filter: brightness(1.2); }
 .btn:disabled { opacity: .35; cursor: default; }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .btn.brass { background: linear-gradient(#f8dd9c, #d99f3f 45%, #b57c2a); border-color: #ffe9b5 #a06c22 #704813; color: #2a1804; box-shadow: 0 2px 0 #5c3b10, 0 6px 14px #0006; }
 .btn.danger { border-color: #8d4633; color: #ffb7a2; }
 .btn.icon { padding: 0; width: 36px; min-height: 36px; flex: none; display: inline-grid; place-items: center; }

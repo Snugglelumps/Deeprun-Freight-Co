@@ -53,7 +53,7 @@
           h.status('error', 'Could not start the live connection.');
           return;
         }
-        A.onAuthStateChanged(auth, (u) => h.auth(!!u));
+        A.onAuthStateChanged(auth, (u) => h.auth(!!u && !u.isAnonymous)); // anonymous = a voter from vote.html
         D.onValue(D.ref(db, '.info/connected'), (s) => {
           connected = s.val() === true;
           h.status(connected ? 'live' : 'offline');

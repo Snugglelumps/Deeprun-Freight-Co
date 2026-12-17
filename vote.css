@@ -1,0 +1,49 @@
+/* Loaded after styles.css: the casting vote page. */
+a.brand { color: inherit; text-decoration: none; }
+main h2 { font: 400 25px var(--display); color: var(--brass-hi); }
+
+.gate { max-width: 420px; margin: 20px clamp(16px, 3vw, 44px) 60px; padding: 24px; border: 1px solid var(--brass-lo); border-radius: 8px; background: var(--deep); }
+.gate h2 { font: 400 25px var(--display); color: var(--brass-hi); }
+
+.officer { margin-bottom: 22px; padding: 16px 20px; border: 1px dashed var(--brass); border-radius: 8px; background: #2c1c0a99; }
+.officer .row { margin-top: 10px; }
+
+.role { display: grid; grid-template-columns: minmax(180px, 300px) 1fr; gap: 28px; align-items: start;
+  padding: 24px; border: 1px solid var(--edge); border-radius: 8px; background: linear-gradient(#0e2832e6, #081c24e6); }
+.art { width: 100%; aspect-ratio: 5 / 7; object-fit: cover; border-radius: 6px; border: 2px solid var(--brass-lo); box-shadow: 0 10px 30px #0008; }
+.mono { display: grid; place-items: center; background: linear-gradient(#1b3e4a, #102933); font: 400 120px var(--display); color: var(--brass); }
+.step { font: 600 18px var(--cond); color: var(--mute); }
+.role h2 { font: 400 clamp(40px, 6vw, 72px)/1.05 var(--display); }
+.state { margin: 6px 0 18px; font-size: 17px; }
+.state.open { color: var(--green); }
+.state.shut { color: var(--brass-hi); font: 600 22px var(--cond); }
+
+.choices { display: grid; gap: 8px; max-width: 560px; }
+.choices li { display: flex; gap: 8px; }
+.choice { position: relative; flex: 1; min-width: 0; display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; overflow: hidden;
+  border: 1px solid var(--edge); border-radius: 5px; background: var(--iron); cursor: pointer; text-align: left; }
+.choice:hover:not(:disabled) { border-color: var(--brass); }
+.choice:disabled { cursor: default; }
+.choice i { position: absolute; inset: 0 auto 0 0; background: #e0a94a26; transition: width .3s; }
+.choice span { position: relative; font: 600 20px var(--cond); }
+.choice .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.choice .ct { font-variant-numeric: tabular-nums; color: var(--brass-hi); }
+.mine .choice { border-color: var(--brass-hi); box-shadow: inset 4px 0 0 var(--brass); }
+.choices select { flex: none; width: 130px; border: 1px solid var(--edge); border-radius: 5px; background: #051218; color: var(--mute); }
+.write-in { display: flex; gap: 8px; max-width: 600px; margin-top: 12px; padding: 14px; border: 1px solid var(--edge); border-radius: 8px; background: #081c24e6; }
+.write-in input { margin: 0; }
+
+.cast-wrap { margin-top: 34px; }
+.cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 8px; margin-top: 12px; }
+.cast li { display: flex; align-items: center; gap: 12px; padding: 8px; background: #0e2832d9; border: 1px solid #234550; border-radius: 5px; }
+.cast li.now { border-color: var(--green); }
+.cast .thumb { width: 44px; height: 44px; flex: none; border-radius: 4px; object-fit: cover; object-position: top; }
+.cast .thumb.mono { font-size: 24px; }
+.cast b { display: block; font: 600 18px var(--cond); }
+.cast span { display: block; color: var(--mute); overflow-wrap: anywhere; }
+.cast li.now span { color: var(--green); }
+
+@media (max-width: 700px) {
+  .role { grid-template-columns: 1fr; padding: 16px; }
+  .art { max-width: 240px; }
+}
