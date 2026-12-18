@@ -3,12 +3,14 @@
  * it was drawn, even mid-stroke, so a long line leaves a fading trail.
  * Points are stored as 0-1000 across and down the stage, so screens of
  * different shapes stretch each other's drawings. Fine for doodles.
+ * A line being drawn is saved in pieces every PIECE_MS, so others see it live.
  * A saved stroke keeps its points and how long it took to draw (d, in ms);
  * other screens spread that time evenly over the points to replay the fade.
  */
 (function () {
   'use strict';
   const MAX_POINTS = 300; // per saved stroke; keeps it under the rules' size limit
+  const PIECE_MS = 150; // while drawing, the line is saved in pieces this often so other screens see it grow
   const FADE_MS = 5000;
   let cv, g, onStroke, onFaded;
   let strokes = {}; // id -> { c, pts: [x, y, ...], times: [ms per point] }
@@ -88,7 +90,7 @@
         if (Math.abs(x - cur.pts[n - 2]) + Math.abs(y - cur.pts[n - 1]) < 5) return;
         cur.pts.push(x, y);
         cur.times.push(performance.now());
-        if (cur.times.length >= MAX_POINTS) { // long line: save this piece, carry on from its end
+        if (cur.times.length >= MAX_POINTS || cur.times.at(-1) - cur.times[0] >= PIECE_MS) { // save this piece, carry on from its end
           const last = { c: cur.c, pts: [x, y], times: [cur.times.at(-1)] };
           finish();
           cur = last;
