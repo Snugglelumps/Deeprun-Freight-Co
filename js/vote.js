@@ -105,7 +105,7 @@
   const names = (role) => [...new Set(Object.values(of('writes', role)))].sort((a, b) => a.localeCompare(b));
   function winner(role) {
     const t = tally(of('votes', role));
-    return t.filter(([, v]) => v === t[0][1]).map(([n]) => n).join(' / ');
+    return t.filter(([, v]) => v === t[0][1]).map(([n]) => n).join(' or ');
   }
   /** Roles with at least two votes, with how much of the vote the leader got. */
   function standings() {
@@ -140,17 +140,24 @@
   function answer(node, role, typed) {
     let name = clean(typed, MAX_NAME);
     if (!name) return;
-    const same = names(role).find((n) => n.toLowerCase() === name.toLowerCase());
+    // Also lands in a joined choice like "Bob / Bobby" when it matches either part.
+    const same = names(role).find((n) => n.split(' / ').some((part) => part.toLowerCase() === name.toLowerCase()));
     if (same) name = same;
     save(D.set(D.ref(db, `vote/${node}/${role.id}/${uid}`), name));
   }
-  /** Every write-in and vote for `from` on this role now reads `to`; with to = null they are deleted. */
+  /** Every write-in and vote for any of the names in `from` on this role now reads `to`;
+   *  with to = null they are deleted. */
   function rename(role, from, to) {
     const changes = {};
     for (const node of ['writes', 'votes']) {
-      for (const [p, n] of Object.entries(of(node, role))) if (n === from) changes[`vote/${node}/${role.id}/${p}`] = to;
+      for (const [p, n] of Object.entries(of(node, role))) if (from.includes(n)) changes[`vote/${node}/${role.id}/${p}`] = to;
     }
     save(D.update(D.ref(db), changes));
+  }
+  /** Makes two write-ins one choice that shows both, like "Bob / Bobby". Past MAX_NAME it is cut short. */
+  function join(role, a, b) {
+    if (confirm(`Join "${a}" and "${b}" into one choice?`)) rename(role, [a, b], clean(`${a} / ${b}`, MAX_NAME));
+    else render(); // put the menu back to "Join with..."
   }
 
   /** One song per character, going round the playlist; the lobby opens it and the wrap-up gets the finale. */
@@ -270,10 +277,10 @@
       return el('li', null,
         el('span', { class: 'nm' }, n),
         el('span', { class: 'ct' }, `${count('writes')} wrote, ${count('votes')} voted`),
-        others.length > 0 && el('select', { 'aria-label': `Fuse ${n} into`, onchange: (e) => rename(role, n, e.target.value) },
-          el('option', { value: '' }, 'Fuse into...'), others.map((o) => el('option', { value: o }, o))),
+        others.length > 0 && el('select', { 'aria-label': `Join ${n} with`, onchange: (e) => join(role, n, e.target.value) },
+          el('option', { value: '' }, 'Join with...'), others.map((o) => el('option', { value: o }, o))),
         el('button', { class: 'btn icon danger', 'aria-label': `Delete ${n}`,
-          onclick: () => confirm(`Delete "${n}" and its votes?`) && rename(role, n, null) }, '×'));
+          onclick: () => confirm(`Delete "${n}" and its votes?`) && rename(role, [n], null) }, '×'));
     })));
   }
 
