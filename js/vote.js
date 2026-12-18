@@ -47,7 +47,7 @@
   const HOST_PEN = '#ffffff';
   const MAX_NAME = 40; // also in database.rules.json
   const MAX_PLAYER = 16; // also in database.rules.json
-  const INTRO_MS = 4000; // a character's reveal plays this long, then write-ins open on their own
+  const INTRO_MS = 6000; // a character's reveal plays this long, then write-ins open on their own
   const VOTE_MS = 10000; // voting lasts this long, then the result shows on its own
 
   // The whole event, in order. The host moves through it with Back and Next.
@@ -56,7 +56,6 @@
   STEPS.push({ kind: 'unanimous' }, { kind: 'divisive' }, { kind: 'cast' });
   const LABEL = { lobby: 'Lobby', intro: 'Character', write: 'Write-in round', vote: 'Voting round', result: 'Result',
     unanimous: 'Most unanimous', divisive: 'Most divisive', cast: 'The cast' };
-  const MOOD = { lobby: 'lobby', intro: 'intro', write: 'write', vote: 'vote', result: 'result' }; // the rest: 'wrap'
 
   let A, D, auth, db;
   let uid = null;
@@ -154,6 +153,12 @@
     save(D.update(D.ref(db), changes));
   }
 
+  /** One song per character, going round the playlist; the lobby opens it and the wrap-up gets the finale. */
+  function song(role, step) {
+    if (role) return Sound.PLAYLIST[(ROLES.indexOf(role) + 1) % Sound.PLAYLIST.length];
+    return step.kind === 'lobby' ? Sound.PLAYLIST[0] : 'heroic-age';
+  }
+
   /* ---------- views ---------- */
   const portrait = (role, cls) => el('img', { class: cls, src: `assets/lotr/${role.id}.jpg`, alt: '' });
   /** Everyone in the room. With byPlayer, those who have answered are lit. */
@@ -224,8 +229,7 @@
       $('wipe').classList.remove('go');
       void $('wipe').offsetWidth; // restart the animation
       $('wipe').classList.add('go');
-      Sound.sting();
-      Sound.play(MOOD[step.kind] || 'wrap');
+      Sound.play(song(role, step));
       if (step.kind === 'vote') {
         voteEnds = Date.now() + VOTE_MS;
         const s = d.step;
@@ -364,8 +368,9 @@
   $('host-next').addEventListener('click', next);
   $('host-room').addEventListener('click', newRoom);
   $('host-wipe').addEventListener('click', () => save(D.set(D.ref(db, 'vote/doodles'), null)));
-  $('volume').value = Math.round(Sound.volume * 100);
-  $('volume').addEventListener('input', (e) => Sound.setVolume(e.target.value / 100));
+  const LOUDEST = 0.35; // the slider's far right, so most of its travel is in the quiet range
+  $('volume').value = Math.round((Sound.volume / LOUDEST) * 100);
+  $('volume').addEventListener('input', (e) => Sound.setVolume((e.target.value / 100) * LOUDEST));
   addEventListener('pointerdown', () => Sound.unlock()); // browsers allow sound only after a click
 
   /* ---------- start ---------- */
