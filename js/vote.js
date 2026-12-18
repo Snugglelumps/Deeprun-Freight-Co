@@ -47,6 +47,8 @@
   const HOST_PEN = '#ffffff';
   const MAX_NAME = 40; // also in database.rules.json
   const MAX_PLAYER = 16; // also in database.rules.json
+  const INTRO_MS = 4000; // a character's reveal plays this long, then write-ins open on their own
+  const VOTE_MS = 10000; // voting lasts this long, then the result shows on its own
 
   // The whole event, in order. The host moves through it with Back and Next.
   const STEPS = [{ kind: 'lobby' }];
@@ -64,6 +66,7 @@
   let shown = -1; // the step on screen, so its entrance plays once
   let stop = []; // unsubscribers for the live listeners
   let pic = 0; // picture picked on the join screen
+  let voteEnds = 0; // when this screen's voting countdown hits zero (each screen counts from when it saw the round open)
 
   /* ---------- helpers ---------- */
   function el(tag, props, ...kids) {
@@ -120,6 +123,13 @@
     const changes = { 'vote/step': n, 'vote/now': { kind: s.kind, role: s.role || null } };
     if (s.kind === 'intro' || s.kind === 'lobby') changes['vote/doodles'] = null; // fresh canvas per character
     save(D.update(D.ref(db), changes));
+  }
+  /** Next step. Arriving at a character's intro also opens its write-ins after INTRO_MS,
+   * unless the host has moved on by then. */
+  function next() {
+    const n = d.step + 1;
+    goTo(n);
+    if (STEPS[n].kind === 'intro') setTimeout(() => { if (d.step === n) goTo(n + 1); }, INTRO_MS);
   }
   function newRoom() {
     if (!confirm('Open a new room? Everyone has to join again, and all write-ins and votes are cleared.')) return;
@@ -181,7 +191,7 @@
       crowd()),
     intro: (role) => el('div', { class: 'intro' }, portrait(role, 'art'),
       el('div', null, el('p', { class: 'step' }, roleNo(role)), el('h2', null, role.name),
-        el('p', { class: 'line' }, host ? 'Press Next to open write-ins.' : 'Write-ins open when the host moves on.'))),
+        el('p', { class: 'line' }, 'Write-ins open in a moment.'))),
     write: (role) => el('div', { class: 'round' },
       head(role, host ? 'Players are writing in names on their screens.' : `Who should play ${role.name}? Write in a name below.`),
       crowd(of('writes', role))),
@@ -191,6 +201,7 @@
         head(role, !names(role).length ? 'Nobody wrote in a name, so there is nothing to vote on.'
           : host ? 'Players are voting on their screens.'
             : mine ? `You voted ${mine}. Tap another to change it.` : `Vote: who plays ${role.name}?`,
+          el('p', { class: 'countdown' }),
           el('ul', { class: 'choices' }, names(role).map((n) => el('li', { class: n === mine ? 'mine' : '' },
             el('button', { class: 'choice', disabled: host, onclick: () => answer('votes', role, n) }, el('span', { class: 'nm' }, n)))))),
         crowd(of('votes', role)));
@@ -213,9 +224,16 @@
       $('wipe').classList.remove('go');
       void $('wipe').offsetWidth; // restart the animation
       $('wipe').classList.add('go');
-      if (host) { Sound.sting(); Sound.play(MOOD[step.kind] || 'wrap'); }
+      Sound.sting();
+      Sound.play(MOOD[step.kind] || 'wrap');
+      if (step.kind === 'vote') {
+        voteEnds = Date.now() + VOTE_MS;
+        const s = d.step;
+        if (host) setTimeout(() => { if (d.step === s) goTo(s + 1); }, VOTE_MS);
+      }
     }
     $('stage-body').replaceChildren(view);
+    tick();
 
     const mine = role && of('writes', role)[uid];
     $('write-in').hidden = host || step.kind !== 'write';
@@ -227,11 +245,20 @@
     if (host) renderHost(step, role);
   }
 
+  /** Shows the seconds left in the voting round. */
+  function tick() {
+    const c = document.querySelector('.countdown');
+    if (!c) return;
+    const left = Math.max(0, Math.ceil((voteEnds - Date.now()) / 1000));
+    c.textContent = String(left);
+    c.classList.toggle('low', left <= 3);
+  }
+  setInterval(tick, 200);
+
   function renderHost(step, role) {
     $('host-step').textContent = `${d.step + 1}/${STEPS.length} · ${role ? role.name + ' · ' : ''}${LABEL[step.kind]}`;
     $('host-back').disabled = d.step <= 0;
     $('host-next').disabled = d.step >= STEPS.length - 1;
-    $('host-sound').textContent = Sound.muted ? 'Sound: off' : 'Sound: on';
     const tools = role && ['write', 'vote', 'result'].includes(step.kind);
     $('host-names').replaceChildren(...(!tools ? [] : names(role).map((n) => {
       const count = (node) => Object.values(of(node, role)).filter((x) => x === n).length;
@@ -334,18 +361,25 @@
   });
   document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
   $('host-back').addEventListener('click', () => goTo(d.step - 1));
-  $('host-next').addEventListener('click', () => goTo(d.step + 1));
+  $('host-next').addEventListener('click', next);
   $('host-room').addEventListener('click', newRoom);
   $('host-wipe').addEventListener('click', () => save(D.set(D.ref(db, 'vote/doodles'), null)));
-  $('host-sound').addEventListener('click', () => { Sound.toggle(); render(); });
-  addEventListener('pointerdown', () => { if (host) Sound.unlock(); }); // browsers allow sound only after a click
+  $('volume').value = Math.round(Sound.volume * 100);
+  $('volume').addEventListener('input', (e) => Sound.setVolume(e.target.value / 100));
+  addEventListener('pointerdown', () => Sound.unlock()); // browsers allow sound only after a click
 
   /* ---------- start ---------- */
   function lamp(s, text) {
     $('lamp').className = 'lamp ' + s;
     $('lamp').querySelector('b').textContent = text;
   }
-  Doodle.attach($('doodle'), (stroke) => save(D.push(D.ref(db, 'vote/doodles'), { u: uid, ...stroke })));
+  Doodle.attach($('doodle'),
+    (stroke) => {
+      const ref = D.push(D.ref(db, 'vote/doodles'));
+      save(D.set(ref, { u: uid, ...stroke }));
+      return ref.key;
+    },
+    (id) => { if (host) save(D.remove(D.ref(db, 'vote/doodles/' + id))); }); // the host clears faded ink from the database
   render();
 
   (async function start() {

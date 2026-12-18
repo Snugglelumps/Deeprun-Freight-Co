@@ -26,6 +26,8 @@ footer { text-align: center; }
 .host-bar .row { margin: 0; align-items: center; }
 .host-step { font: 600 19px var(--cond); color: var(--brass-hi); }
 .spacer { flex: 1; }
+.vol { display: flex; align-items: center; gap: 8px; margin: 0; }
+.vol input { display: inline-block; width: 120px; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--brass); }
 .host-names { display: grid; gap: 6px; margin-top: 8px; }
 .host-names:empty { display: none; }
 .host-names li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
@@ -78,6 +80,9 @@ button.choice:disabled { cursor: default; }
 .choice .ct { color: var(--brass-hi); font-variant-numeric: tabular-nums; }
 .mine .choice { border-color: var(--brass-hi); box-shadow: inset 4px 0 0 var(--brass); }
 @keyframes grow { from { width: 0; } }
+.countdown { font: 400 64px/1 var(--display); color: var(--brass-hi); margin-top: 10px; }
+.countdown:empty { display: none; }
+.countdown.low { color: var(--rust); animation: pulse 1s infinite; }
 
 .write-in { max-width: 700px; margin: 12px auto 0; padding: 14px; border: 1px solid var(--edge); border-radius: 8px; background: #081c24e6; }
 .write-in p:empty { display: none; }

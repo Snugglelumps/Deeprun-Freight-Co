@@ -1,6 +1,6 @@
-/* Music and stings for the host screen. Sound.play(mood) crossfades to that
+/* Music and stings, on every screen. Sound.play(mood) crossfades to that
  * mood's track; the same track carries on without restarting. Sound.sting()
- * marks a step change with a short chord.
+ * marks a step change with a short chord. Sound.setVolume(0-1) is remembered.
  * Browsers only allow sound after a click, so the page calls Sound.unlock() on one.
  * Tracks: Kevin MacLeod (incompetech.com), CC BY 4.0. Credited in vote.html.
  */
@@ -14,11 +14,11 @@
     result: 'heroic-age',
     wrap: 'heroic-age',
   };
-  const VOLUME = 0.35;
   const FADE_MS = 900;
+  const stored = localStorage.getItem('dfc-volume');
+  let volume = stored === null ? 0.25 : +stored;
   let ctx = null; // for the sting; made on the first click
   let track = null; // { name, audio }
-  let muted = localStorage.getItem('dfc-mute') === '1';
 
   /** Moves audio.volume to `to` over FADE_MS, then calls done. */
   function fade(audio, to, done) {
@@ -31,24 +31,25 @@
     }, 50);
   }
   function start(audio) {
-    if (!ctx || muted) return;
+    if (!ctx || !volume) return;
     audio.play().catch((e) => console.error(e));
-    fade(audio, VOLUME);
+    fade(audio, volume);
   }
 
   window.Sound = {
-    get muted() { return muted; },
+    get volume() { return volume; },
     unlock() {
       if (ctx) return;
       ctx = new AudioContext();
       if (track) start(track.audio);
     },
-    toggle() {
-      muted = !muted;
-      localStorage.setItem('dfc-mute', muted ? '1' : '0');
+    setVolume(v) {
+      volume = v;
+      localStorage.setItem('dfc-volume', String(v));
       if (!track) return;
-      if (muted) track.audio.pause();
-      else start(track.audio);
+      track.audio.volume = v;
+      if (!v) track.audio.pause();
+      else if (track.audio.paused) start(track.audio);
     },
     play(mood) {
       const name = TRACKS[mood];
@@ -64,7 +65,7 @@
       start(audio);
     },
     sting() {
-      if (!ctx || muted) return;
+      if (!ctx || !volume) return;
       const at = ctx.currentTime + 0.02;
       [0, 4, 7, 12].forEach((semis, i) => {
         const o = ctx.createOscillator();
@@ -72,7 +73,7 @@
         o.type = 'triangle';
         o.frequency.value = 392 * 2 ** (semis / 12);
         g.gain.setValueAtTime(0.0001, at + i * 0.07);
-        g.gain.exponentialRampToValueAtTime(0.15, at + i * 0.07 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.5 * volume, at + i * 0.07 + 0.02);
         g.gain.exponentialRampToValueAtTime(0.0001, at + i * 0.07 + 0.7);
         o.connect(g).connect(ctx.destination);
         o.start(at + i * 0.07);
